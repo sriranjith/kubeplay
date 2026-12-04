@@ -3,6 +3,7 @@ import { Icon } from '../Icon'
 import { sitePath } from '../sitePath'
 import { formatCommand, practiceSequence, practiceStages } from './workflow'
 import { LocalCommandLog, LocalSetup } from './LocalSetup'
+import { LocalDownload } from './LocalDownload'
 import { ManifestPreview } from './ManifestPreview'
 import { useLocalPractice } from './useLocalPractice'
 
@@ -51,7 +52,7 @@ function CopyCommand({ command }: { command: string }) {
   )
 }
 
-export function Practice({ stageId, mode, followOnLessons }: { stageId: string | null; mode: string | null; followOnLessons: readonly { href: string; title: string; intro: string }[] }) {
+export function Practice({ stageId, mode, followOnLessons, standalone = false }: { stageId: string | null; mode: string | null; followOnLessons: readonly { href: string; title: string; intro: string }[]; standalone?: boolean }) {
   const matchingIndex = practiceStages.findIndex(({ id }) => id === stageId)
   const stageIndex = Math.max(0, matchingIndex)
   const stage = practiceStages[stageIndex]
@@ -110,6 +111,7 @@ export function Practice({ stageId, mode, followOnLessons }: { stageId: string |
           <a className="continue-link" href={useLive && !ready ? '#local-setup' : '#workbench'}>{useLive && !ready ? 'Set up local Kubernetes' : 'Go to the walkthrough'} <Icon name="arrow" size={16} /></a>
           {isLoopback && <a className="continue-link" href={useLive ? simulationHref : localHref}>{useLive ? 'Switch to browser simulation' : 'Run on this computer'} <Icon name="terminal" size={16} /></a>}
         </div>
+        {!isLoopback && !standalone && <LocalDownload stage={stage.id} />}
       </div>
 
       {useLive && !ready && localSetup}
@@ -180,13 +182,13 @@ export function Practice({ stageId, mode, followOnLessons }: { stageId: string |
           <button type="button" className="outline-button" onClick={() => void local.refreshState()}>Refresh cluster state <Icon name="refresh" size={16} /></button>
         </details>}
         <footer className="practice-footer">
-          <a href={sitePath(`?lesson=${stage.lesson}`)}>Explore the related lesson <Icon name="arrow" size={15} /></a>
+          {!standalone && <a href={sitePath(`?lesson=${stage.lesson}`)}>Explore the related lesson <Icon name="arrow" size={15} /></a>}
           <a href={stage.docs.href} target="_blank" rel="noreferrer">{stage.docs.title} <Icon name="external" size={15} /></a>
           {previous && <a href={checkpointHref(previous.id)}>Previous checkpoint</a>}
         </footer>
       </section>
 
-      <section className="pod-guide practice-follow-on" aria-labelledby="practice-follow-on-title">
+      {followOnLessons.length > 0 && <section className="pod-guide practice-follow-on" aria-labelledby="practice-follow-on-title">
         <h2 id="practice-follow-on-title">Keep working with hello</h2>
         <div className="pod-basics">
           {followOnLessons.map(({ href, title, intro }) => (
@@ -196,7 +198,7 @@ export function Practice({ stageId, mode, followOnLessons }: { stageId: string |
             </a>
           ))}
         </div>
-      </section>
+      </section>}
 
       {useLive && ready && localSetup}
       {!useLive && <section className="knowledge practice-setup" id="local-setup" aria-labelledby="setup-title">

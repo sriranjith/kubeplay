@@ -384,3 +384,9 @@ h1 em { color: var(--accent); font-style: normal; }
 @media (max-width: 530px) {
   .local-checks { grid-template-columns: minmax(0, 1fr); }
 }
+
+.launcher-download { margin-top: 12px; }
+.launcher-options { width: min(100%, 620px); margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fefdfb; color: var(--muted); font-size: 13px; }
+.launcher-options .practice-files { margin: 8px 0; }
+.launcher-options p > a { display: inline-flex; align-items: center; gap: 4px; color: #574778; font-weight: 750; }
+.launcher-options p > a:hover { text-decoration: underline; }

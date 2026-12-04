@@ -158,8 +158,8 @@ export function localPractice() {
   }
 }
 
-function createHandler(root) {
-  const workspace = createHash('sha256').update(root).digest('hex').slice(0, 12)
+export function createHandler(root, { workspaceKey = root, manifestDir = join(root, 'public', 'practice') } = {}) {
+  const workspace = createHash('sha256').update(workspaceKey).digest('hex').slice(0, 12)
   const cluster = 'kubeplay-local-' + workspace
   const context = 'kind-' + cluster
   const stateDir = join(homedir(), '.kubeplay', workspace)
@@ -370,7 +370,7 @@ function createHandler(root) {
       }
       if (command.includes('delete') && command.includes('hello-data')) command.push('--ignore-not-found')
       log('\n$ ' + formatCommand('kubectl', command) + '\n')
-      const result = await kubectl(command, { cwd: join(root, 'public', 'practice'), onOutput: log })
+      const result = await kubectl(command, { cwd: manifestDir, onOutput: log })
       const expected = index === next.step.expectedFailure && !result.timedOut &&
         /timed out waiting for the condition|exceeded its progress deadline/i.test(result.output)
       if (!result.ok && !expected) throw new Error('This step stopped at the failing command. Fix the cause, then retry from here.')
