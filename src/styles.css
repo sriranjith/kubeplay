@@ -30,13 +30,14 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .page { min-width: 0; }
 .skip-link { position: fixed; top: 12px; left: 12px; z-index: 4; transform: translateY(-150%); background: white; padding: 10px 15px; border-radius: 7px; }
 .skip-link:focus { transform: none; }
-.sidebar { position: sticky; top: 0; display: flex; flex-direction: column; height: 100dvh; overflow: auto; padding: 25px 17px 20px; background: #f4f2eb; border-right: 1px solid var(--line); }
+.sidebar { position: sticky; top: 0; display: flex; flex-direction: column; height: 100dvh; padding: 25px 17px 20px; background: #f4f2eb; border-right: 1px solid var(--line); }
 .brand { display: inline-flex; align-items: center; gap: 9px; width: fit-content; margin-left: 8px; color: #292631; font-size: 26px; font-weight: 800; letter-spacing: -.085em; line-height: 1; }
 .brand-icon { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 10px; background: #26233a; color: #ffd4bc; }
 .brand-period { color: #cc5335; }
-.roadmap { margin-top: 43px; }
+.roadmap { margin-top: 30px; min-height: 0; overflow: auto; scrollbar-width: thin; }
 .eyebrow { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .115em; line-height: 1.5; text-transform: uppercase; }
 .sidebar-label { color: #68636a; padding: 0 11px; margin-bottom: 12px; }
+.lesson-group + .lesson-group { margin-top: 18px; }
 .lesson-link { display: flex; align-items: center; gap: 10px; min-height: 41px; padding: 0 10px; border-radius: 8px; font-size: 13px; }
 .lesson-link[aria-current] { background: #f3e2d7; color: #92341f; font-weight: 750; }
 .lesson-link:hover { background: #ebe7dd; }
@@ -45,7 +46,7 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .lesson-link > span:nth-child(2) { flex: 1; }
 .lesson-check { color: #365637; }
 .current-dot { width: 6px; height: 6px; border-radius: 50%; background: #b64125; margin-right: 4px; }
-.sidebar-bottom { margin-top: auto; padding: 30px 9px 0; }
+.sidebar-bottom { flex: none; margin-top: auto; padding: 20px 9px 0; }
 .sidebar-progress { display: flex; justify-content: space-between; font-size: 12px; color: #625c68; }
 .sidebar-progress strong { font-family: var(--mono); font-size: 11px; color: #353141; }
 .progress-track { height: 5px; border-radius: 5px; margin-top: 9px; background: #e3dfd6; overflow: hidden; }
@@ -186,6 +187,8 @@ h1 em { color: var(--accent); font-style: normal; }
   .mobile-brand { display: inline-flex; margin-left: 0; font-size: 23px; }
   .mobile-brand .brand-icon { width: 33px; height: 33px; }
   .mobile-lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 6px clamp(14px, 4vw, 24px); border-bottom: 1px solid var(--line); }
+  .mobile-lessons .lesson-group { display: contents; }
+  .mobile-lessons .sidebar-label { grid-column: 1 / -1; margin: 8px 0 2px; padding: 0 6px; }
   .mobile-lessons .lesson-link { min-height: 35px; gap: 6px; }
   .mobile-lessons .lesson-link > svg { width: 15px; }
   .content { padding-top: 28px; }
@@ -354,7 +357,6 @@ h1 em { color: var(--accent); font-style: normal; }
   .practice-path ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.follow-on-label { margin-top: 18px; }
 .practice-follow-on { margin: 20px 0 0; }
 .practice-follow-on a:hover { border-color: #dfb09c; background: #fcf5ee; }
 .practice-follow-on h3 { justify-content: space-between; }

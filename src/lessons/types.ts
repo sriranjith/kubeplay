@@ -20,6 +20,7 @@ export type Frame = {
   title: string
   explanation: string
   command?: string
+  yaml?: string
   output: string
   panels: readonly Panel[]
   actions?: readonly { label: string; to: string }[]

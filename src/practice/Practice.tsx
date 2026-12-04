@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Icon } from '../Icon'
 import { LessonOpening } from '../lessons/LessonReading'
 import { isLocalSite, sitePath, usesLivePractice } from '../sitePath'
@@ -50,7 +50,16 @@ function CopyCommand({ command }: { command: string }) {
   )
 }
 
-export function Practice({ stageId, mode, followOnLessons }: { stageId: string | null; mode: string | null; followOnLessons: readonly { href: string; title: string; intro: string }[] }) {
+type PracticeLessonGroup = { title: string; lessons: readonly { href: string; title: string; intro: string }[] }
+
+export function Practice({ stageId, mode, lessonGroups }: { stageId: string | null; mode: string | null; lessonGroups: readonly PracticeLessonGroup[] }) {
+  useEffect(() => {
+    const id = window.location.hash.slice(1)
+    if (window.scrollY === 0 && (id === 'workbench' || id === 'local-setup')) {
+      document.getElementById(id)?.scrollIntoView()
+    }
+  }, [])
+
   const matchingIndex = practiceStages.findIndex(({ id }) => id === stageId)
   const stageIndex = Math.max(0, matchingIndex)
   const stage = practiceStages[stageIndex]
@@ -191,17 +200,17 @@ export function Practice({ stageId, mode, followOnLessons }: { stageId: string |
         </footer>
       </section>
 
-      <section className="pod-guide practice-follow-on" aria-labelledby="practice-follow-on-title">
-        <h2 id="practice-follow-on-title">Keep working with hello</h2>
+      {lessonGroups.map(({ title, lessons }, index) => <section className="pod-guide practice-follow-on" aria-labelledby={`practice-follow-on-title-${index}`} key={title}>
+        <h2 id={`practice-follow-on-title-${index}`}>{title}</h2>
         <div className="pod-basics">
-          {followOnLessons.map(({ href, title, intro }) => (
+          {lessons.map(({ href, title, intro }) => (
             <a className="pod-basics-card" href={href} key={href}>
               <h3>{title}<Icon name="arrow" size={16} /></h3>
               <p>{intro}</p>
             </a>
           ))}
         </div>
-      </section>
+      </section>)}
 
       {useLive && ready && localSetup}
     </>

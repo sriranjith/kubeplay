@@ -1,6 +1,13 @@
 import { permissionsReading } from './permissions'
 import { schedulingReading } from './scheduling'
 import { statefulsetsReading } from './statefulsets'
+import { deliveryReading } from './production/delivery'
+import { securityReading } from './production/security'
+import { gatewayReading } from './production/gateway'
+import { observabilityReading } from './production/observability'
+import { maintenanceReading } from './production/maintenance'
+import { operatorsReading } from './production/operators'
+import { incidentReading } from './production/incident'
 
 export type LessonReading = {
   opening: { title: string; text: string }
@@ -19,6 +26,13 @@ function doc(title: string, path: string) {
 }
 
 export const lessonReading = {
+  delivery: deliveryReading,
+  security: securityReading,
+  gateway: gatewayReading,
+  observability: observabilityReading,
+  maintenance: maintenanceReading,
+  operators: operatorsReading,
+  incident: incidentReading,
   permissions: permissionsReading,
   scheduling: schedulingReading,
   statefulsets: statefulsetsReading,

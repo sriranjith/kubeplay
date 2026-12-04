@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../Icon'
 import type { LessonContent } from './types'
 
-export function LessonLab({ lab, icon }: { lab: LessonContent['lab']; icon: LessonContent['icon'] }) {
+export function LessonLab({ lab, icon, id = 'lab' }: { lab: LessonContent['lab']; icon: LessonContent['icon']; id?: string }) {
   const [position, setPosition] = useState(0)
   const [frameId, setFrameId] = useState('start')
   const resultHeading = useRef<HTMLHeadingElement>(null)
@@ -23,18 +23,18 @@ export function LessonLab({ lab, icon }: { lab: LessonContent['lab']; icon: Less
   }
 
   return (
-    <section className="lab scenario-lab" id="lab" aria-labelledby="lab-title">
+    <section className="lab scenario-lab" id={id} aria-labelledby={`${id}-title`}>
       <div className="lab-header">
         <div className="lab-title">
           <span className="section-icon"><Icon name={icon} size={21} /></span>
-          <div><h2 id="lab-title">{lab.title}</h2><p>{lab.prompt}</p></div>
+          <div><h2 id={`${id}-title`}>{lab.title}</h2><p>{lab.prompt}</p></div>
         </div>
       </div>
-      <div className="pod-experiments" role="group" aria-label="Experiments">
+      {lab.experiments.length > 1 && <div className="pod-experiments" role="group" aria-label="Experiments">
         {lab.experiments.map(({ title }, index) => (
           <button className="step-button" key={title} aria-pressed={position === index} onClick={() => { setPosition(index); setFrameId('start') }}>{title}</button>
         ))}
-      </div>
+      </div>}
       <div className="lab-grid">
         <div className="cluster-map scenario-map">
           <div className="map-heading"><span><Icon name={icon} size={15} /> {lab.diagram}</span><span className="sandbox-label"><i /> Simulation</span></div>
@@ -62,14 +62,16 @@ export function LessonLab({ lab, icon }: { lab: LessonContent['lab']; icon: Less
               <p className="inspector-description">{frame.explanation}</p>
             </div>
             <div className="event-panel">
-              {frame.command && <><span className="event-label"><Icon name="terminal" size={14} /> kubectl</span><pre className="scenario-command"><code>{frame.command}</code></pre></>}
+              {frame.command && <><span className="event-label"><Icon name="terminal" size={14} /> Example commands</span><pre className="scenario-command"><code>{frame.command}</code></pre></>}
+              {frame.yaml && <><span className="event-label"><Icon name="layers" size={14} /> Manifest excerpt</span><pre className="scenario-command"><code>{frame.yaml}</code></pre></>}
               <span className="event-label"><Icon name="terminal" size={14} /> Lab output</span><code>{frame.output}</code>
             </div>
           </div>
           <div className="scenario-actions">
-            {frame.actions ? frame.actions.map(({ label, to }, index) => (
-              <button className={index === 0 ? 'primary-button next-button' : 'outline-button'} key={label} onClick={() => showResult(to)}>{label}<Icon name="arrow" size={16} /></button>
-            )) : <button className="outline-button" onClick={() => showResult('start')}>Reset experiment<Icon name="refresh" size={16} /></button>}
+            {frame.actions?.map(({ label, to }, _, actions) => (
+              <button className={actions.length === 1 ? 'primary-button next-button' : 'outline-button'} key={label} onClick={() => showResult(to)}>{label}<Icon name="arrow" size={16} /></button>
+            ))}
+            {frameId !== 'start' && <button className="outline-button" onClick={() => showResult('start')}>Reset experiment<Icon name="refresh" size={16} /></button>}
           </div>
         </div>
       </div>

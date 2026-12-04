@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
 import { ArchitectureLab } from './ArchitectureLab'
 import { Icon } from './Icon'
@@ -20,10 +20,19 @@ import { scheduling } from './lessons/scheduling'
 import { statefulsets } from './lessons/statefulsets'
 import { storage } from './lessons/storage'
 import { troubleshooting } from './lessons/troubleshooting'
+import { challengeLab, challenges } from './lessons/production/challenges'
+import { delivery } from './lessons/production/delivery'
+import { security } from './lessons/production/security'
+import { gateway } from './lessons/production/gateway'
+import { observability } from './lessons/production/observability'
+import { maintenance } from './lessons/production/maintenance'
+import { operators } from './lessons/production/operators'
+import { incident } from './lessons/production/incident'
 import type { LessonContent, LessonIcon } from './lessons/types'
-import { Practice } from './practice/Practice'
 import { practiceStages } from './practice/workflow'
 import { sitePath, usesLivePractice } from './sitePath'
+
+const Practice = lazy(() => import('./practice/Practice').then(({ Practice }) => ({ default: Practice })))
 
 type LessonPage = {
   title: string
@@ -90,13 +99,30 @@ const lessons = {
   permissions: interactivePage('permissions', '10', permissions),
   scheduling: interactivePage('scheduling', '11', scheduling),
   statefulsets: interactivePage('statefulsets', '12', statefulsets),
+  delivery: interactivePage('delivery', '13', delivery),
+  security: interactivePage('security', '14', security),
+  gateway: interactivePage('gateway', '15', gateway),
+  observability: interactivePage('observability', '16', observability),
+  maintenance: interactivePage('maintenance', '17', maintenance),
+  operators: interactivePage('operators', '18', operators),
+  incident: interactivePage('incident', '19', incident),
 } satisfies Record<string, LessonPage>
 
 type LessonId = keyof typeof lessons
 const availableLessons = Object.keys(lessons) as LessonId[]
 const guidedLessons = availableLessons.filter((id) => practiceStages.some(({ lesson }) => lesson === id))
-const followOnLessons = availableLessons.filter((id) => !guidedLessons.includes(id))
+const followOnLessons = availableLessons.filter((id) => hasChallenge(id) && !guidedLessons.includes(id))
+const productionLessons = availableLessons.filter((id) => !hasChallenge(id))
 const totalLessons = availableLessons.length
+const lessonGroups = [
+  { title: 'Concept lessons', ids: guidedLessons },
+  { title: 'Day-to-day operations', ids: followOnLessons },
+  { title: 'Production workflows', ids: productionLessons },
+]
+
+function hasChallenge(id: LessonId): id is keyof typeof challenges {
+  return id in challenges
+}
 
 function completionKey(id: LessonId) {
   return `kubeplay.${id}.completed`
@@ -119,7 +145,7 @@ function Brand({ mobile = false }: { mobile?: boolean }) {
   )
 }
 
-function LessonLinks({ current, completed, ids = availableLessons }: { current: LessonId | null; completed: LessonId[]; ids?: LessonId[] }) {
+function LessonLinks({ current, completed, ids }: { current: LessonId | null; completed: LessonId[]; ids: LessonId[] }) {
   return ids.map((id) => (
     <a className="lesson-link" href={lessons[id].href} aria-current={id === current ? 'page' : undefined} key={id}>
       <Icon name={lessons[id].icon} />
@@ -129,16 +155,32 @@ function LessonLinks({ current, completed, ids = availableLessons }: { current: 
   ))
 }
 
+function LessonGroups({ current, completed }: { current: LessonId | null; completed: LessonId[] }) {
+  return lessonGroups.map(({ title, ids }) => (
+    <div className="lesson-group" key={title}>
+      <p className="eyebrow sidebar-label">{title}</p>
+      <LessonLinks current={current} completed={completed} ids={ids} />
+    </div>
+  ))
+}
+
 function Roadmap({ current, completed }: { current: LessonId | null; completed: LessonId[] }) {
+  const navigation = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const nav = navigation.current
+    const active = nav?.querySelector('[aria-current="page"]')
+    if (!nav || !active) return
+    const bottom = active.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom
+    if (bottom > 0) nav.scrollTop += bottom + 12
+  }, [current])
+
   return (
     <aside className="sidebar" aria-label="Learning path">
       <Brand />
-      <nav className="roadmap" aria-label="Lessons">
+      <nav ref={navigation} className="roadmap" aria-label="Lessons">
         <a className="lesson-link practice-link" href={sitePath()} aria-current={current === null ? 'page' : undefined}><Icon name="terminal" /><span>Guided practice</span></a>
-        <p className="eyebrow sidebar-label">Concept lessons</p>
-        <LessonLinks current={current} completed={completed} ids={guidedLessons} />
-        <p className="eyebrow sidebar-label follow-on-label">Day-to-day operations</p>
-        <LessonLinks current={current} completed={completed} ids={followOnLessons} />
+        <LessonGroups current={current} completed={completed} />
       </nav>
       <div className="sidebar-bottom">
         <div className="sidebar-progress"><span>Quiz progress</span><strong>{completed.length} / {totalLessons}</strong></div>
@@ -157,6 +199,7 @@ export function App() {
   const current = selected ?? 'architecture'
   const lesson: LessonPage = lessons[current]
   const reading = lessonReading[current]
+  const challenge = hasChallenge(current) ? challenges[current] : undefined
   const nextId = availableLessons[availableLessons.indexOf(current) + 1]
   const nextLesson = nextId ? lessons[nextId] : undefined
   const complete = completed.includes(current)
@@ -184,7 +227,7 @@ export function App() {
           {selected ? <a className="top-quiz" href="#knowledge-check"><Icon name="target" size={17} /> Quick check</a>
             : usesLivePractice(params.get('mode')) && <a className="top-quiz" href="#local-setup"><Icon name="terminal" size={17} /> Local setup</a>}
         </header>
-        <details className="practice-mobile-lessons"><summary>Browse lessons</summary><nav className="mobile-lessons" aria-label="Lessons"><LessonLinks current={selected ?? null} completed={completed} /></nav></details>
+        <details className="practice-mobile-lessons"><summary>Browse lessons</summary><nav className="mobile-lessons" aria-label="Lessons"><LessonGroups current={selected ?? null} completed={completed} /></nav></details>
         <main id="main" className="content">
           {selected ? <>
           <div className="hero">
@@ -195,6 +238,7 @@ export function App() {
             <div className="hero-actions">
               {linkedPractice && <a className="continue-link" href={sitePath(`?practice=${linkedPractice.id}#workbench`)}>Practice with kubectl<Icon name="terminal" size={16} /></a>}
               <a className="continue-link" href="#lab">Jump to the lab<Icon name="arrow" size={16} /></a>
+              {challenge && <a className="continue-link" href="#production-challenge">Try the production challenge<Icon name="bolt" size={16} /></a>}
               {complete && nextLesson && <a className="continue-link" href={nextLesson.href}>Continue to {nextLesson.title}<Icon name="arrow" size={16} /></a>}
             </div>
           </div>
@@ -205,10 +249,16 @@ export function App() {
           <WorkedExample example={reading.example} />
           {current === 'pods' && <PodRecap />}
           {curriculum && <LessonRecap recap={curriculum.recap} />}
-          <LessonMechanics details={reading.details} />
+          <LessonMechanics details={challenge ? [...reading.details, challenge.mechanism] : reading.details} />
+          {challenge && <LessonLab id="production-challenge" lab={challengeLab(challenge)} icon={lesson.icon} />}
           <KnowledgeCheck questions={lesson.questions} title={lesson.title} subtitle={lesson.quizSubtitle} nextLesson={nextLesson} onComplete={completeLesson} />
           <footer className="page-footer"><p>{lesson.note}</p><a href={lesson.docs} target="_blank" rel="noreferrer">{lesson.docsLabel} <Icon name="external" size={14} /></a></footer>
-          </> : <Practice stageId={params.get('practice')} mode={params.get('mode')} followOnLessons={followOnLessons.map((id) => lessons[id])} />}
+          </> : <Suspense fallback={<p role="status">Loading guided practice…</p>}>
+            <Practice stageId={params.get('practice')} mode={params.get('mode')} lessonGroups={[
+              { title: 'Keep working with hello', lessons: followOnLessons.map((id) => lessons[id]) },
+              { title: 'Production workflows', lessons: productionLessons.map((id) => lessons[id]) },
+            ]} />
+          </Suspense>}
         </main>
       </div>
     </div>
