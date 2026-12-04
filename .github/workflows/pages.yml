@@ -27,14 +27,6 @@ jobs:
         env:
           PAGES_BASE: /${{ github.event.repository.name }}/
         run: npm run build -- --base="$PAGES_BASE"
-      - name: Install Kafkaplay dependencies
-        run: npm ci --prefix kafkaplay
-      - name: Build Kafkaplay
-        env:
-          PAGES_BASE: /${{ github.event.repository.name }}/kafkaplay/
-        run: npm run build --prefix kafkaplay -- --base="$PAGES_BASE"
-      - name: Add Kafkaplay to site
-        run: cp -R kafkaplay/dist dist/kafkaplay
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
