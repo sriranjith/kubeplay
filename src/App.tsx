@@ -30,9 +30,10 @@ import { operators } from './lessons/production/operators'
 import { incident } from './lessons/production/incident'
 import type { LessonContent, LessonIcon } from './lessons/types'
 import { practiceStages } from './practice/workflow'
-import { sitePath, usesLivePractice } from './sitePath'
+import { onCallPath, sitePath, usesLivePractice } from './sitePath'
 
 const Practice = lazy(() => import('./practice/Practice').then(({ Practice }) => ({ default: Practice })))
+const OnCall = lazy(() => import('./on-call/OnCall').then(({ OnCall }) => ({ default: OnCall })))
 
 type LessonPage = {
   title: string
@@ -164,7 +165,11 @@ function LessonGroups({ current, completed }: { current: LessonId | null; comple
   ))
 }
 
-function Roadmap({ current, completed }: { current: LessonId | null; completed: LessonId[] }) {
+function OnCallLink({ current = false }: { current?: boolean }) {
+  return <a className="lesson-link on-call-link" href={onCallPath()} aria-current={current ? 'page' : undefined}><Icon name="bolt" /><span>Kubeplay On Call</span></a>
+}
+
+function Roadmap({ current, completed, onCall }: { current: LessonId | null; completed: LessonId[]; onCall: boolean }) {
   const navigation = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -173,13 +178,14 @@ function Roadmap({ current, completed }: { current: LessonId | null; completed: 
     if (!nav || !active) return
     const bottom = active.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom
     if (bottom > 0) nav.scrollTop += bottom + 12
-  }, [current])
+  }, [current, onCall])
 
   return (
     <aside className="sidebar" aria-label="Learning path">
       <Brand />
       <nav ref={navigation} className="roadmap" aria-label="Lessons">
-        <a className="lesson-link practice-link" href={sitePath()} aria-current={current === null ? 'page' : undefined}><Icon name="terminal" /><span>Guided practice</span></a>
+        <a className="lesson-link practice-link" href={sitePath()} aria-current={current === null && !onCall ? 'page' : undefined}><Icon name="terminal" /><span>Guided practice</span></a>
+        <OnCallLink current={onCall} />
         <LessonGroups current={current} completed={completed} />
       </nav>
       <div className="sidebar-bottom">
@@ -194,8 +200,9 @@ function Roadmap({ current, completed }: { current: LessonId | null; completed: 
 export function App() {
   const [completed, setCompleted] = useState(readCompletion)
   const params = new URLSearchParams(window.location.search)
+  const onCall = params.get('on-call') === 'checkout'
   const requested = params.get('lesson')
-  const selected = availableLessons.find((id) => id === requested)
+  const selected = onCall ? undefined : availableLessons.find((id) => id === requested)
   const current = selected ?? 'architecture'
   const lesson: LessonPage = lessons[current]
   const reading = lessonReading[current]
@@ -204,7 +211,7 @@ export function App() {
   const nextLesson = nextId ? lessons[nextId] : undefined
   const complete = completed.includes(current)
   const { Activity, curriculum } = lesson
-  const pageTitle = selected ? lesson.title : 'Guided practice'
+  const pageTitle = onCall ? 'On Call' : selected ? lesson.title : 'Guided practice'
   const linkedPractice = practiceStages.find(({ lesson: id }) => id === selected)
 
   useEffect(() => {
@@ -219,17 +226,17 @@ export function App() {
   return (
     <div className="app" id="top">
       <a className="skip-link" href="#main">Skip to content</a>
-      <Roadmap current={selected ?? null} completed={completed} />
+      <Roadmap current={selected ?? null} completed={completed} onCall={onCall} />
       <div className="page">
         <header className="topbar">
           <Brand mobile />
           <div className="breadcrumb"><span>Learn</span><Icon name="chevron" size={13} /><strong>{pageTitle}</strong></div>
           {selected ? <a className="top-quiz" href="#knowledge-check"><Icon name="target" size={17} /> Quick check</a>
-            : usesLivePractice(params.get('mode')) && <a className="top-quiz" href="#local-setup"><Icon name="terminal" size={17} /> Local setup</a>}
+            : !onCall && usesLivePractice(params.get('mode')) && <a className="top-quiz" href="#local-setup"><Icon name="terminal" size={17} /> Local setup</a>}
         </header>
-        <details className="practice-mobile-lessons"><summary>Browse lessons</summary><nav className="mobile-lessons" aria-label="Lessons"><LessonGroups current={selected ?? null} completed={completed} /></nav></details>
+        <details className="practice-mobile-lessons"><summary>Browse lessons</summary><nav className="mobile-lessons" aria-label="Lessons"><OnCallLink current={onCall} /><LessonGroups current={selected ?? null} completed={completed} /></nav></details>
         <main id="main" className="content">
-          {selected ? <>
+          {onCall ? <Suspense fallback={<p role="status">Loading the on-call shift…</p>}><OnCall shared={params.get('replay') === '1'} /></Suspense> : selected ? <>
           <div className="hero">
             <p className="eyebrow hero-kicker"><span /> Lesson {lesson.number}</p>
             <h1>{lesson.heading} <em>{lesson.emphasis}</em></h1>
@@ -239,6 +246,7 @@ export function App() {
               {linkedPractice && <a className="continue-link" href={sitePath(`?practice=${linkedPractice.id}#workbench`)}>Practice with kubectl<Icon name="terminal" size={16} /></a>}
               <a className="continue-link" href="#lab">Jump to the lab<Icon name="arrow" size={16} /></a>
               {challenge && <a className="continue-link" href="#production-challenge">Try the production challenge<Icon name="bolt" size={16} /></a>}
+              {selected === 'incident' && <a className="continue-link" href={onCallPath()}>Start the on-call shift<Icon name="bolt" size={16} /></a>}
               {complete && nextLesson && <a className="continue-link" href={nextLesson.href}>Continue to {nextLesson.title}<Icon name="arrow" size={16} /></a>}
             </div>
           </div>

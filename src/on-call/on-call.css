@@ -1,0 +1,69 @@
+.shift-hero-actions, .shift-card-footer, .console-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.shift-hero-actions { margin-top: 16px; }
+.shift-hero-actions > span, .shift-card-footer > span { color: var(--muted); font-size: 13px; }
+.shift-hero-actions a, .on-call .page-footer p a { text-decoration: underline; text-underline-offset: 2px; }
+.shift-hero-actions > span:empty { display: none; }
+.shift-share { flex: 1 1 240px; }
+.shift-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
+.shift-right { display: grid; gap: 14px; min-width: 0; }
+.on-call-card { min-width: 0; }
+.shift-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 12px; margin-bottom: 13px; }
+.shift-card-heading p, .shift-maintenance, .rewind-confirm p { color: var(--muted); font-size: 14px; margin-top: 3px; }
+.shift-card-footer { justify-content: space-between; margin-top: 13px; }
+.shift-card-footer > span { flex: 1 1 140px; }
+.traffic-card { background: #29243c; border-color: #322a49; color: #f9f3ff; }
+.traffic-card .shift-card-heading p, .traffic-card .shift-card-footer > span { color: #e1d6eb; }
+.traffic-rate { align-self: center; font: 750 clamp(24px, 3.3vw, 43px)/1 var(--mono); color: #ffd1bd; }
+.traffic-rate[data-healthy="true"] { color: #b9ebd0; }
+.traffic-plot { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 7px; height: 150px; margin: 12px 0 24px; }
+.traffic-scale { display: flex; flex-direction: column; justify-content: space-between; padding-block: 1px; color: #ded5eb; font: 10px/1 var(--mono); }
+.traffic-columns { position: relative; display: flex; justify-content: space-around; gap: 2px; border-block: 1px solid #645777; background: linear-gradient(transparent calc(50% - .5px), #645777 50%, transparent calc(50% + .5px)); }
+.traffic-threshold { position: absolute; inset-inline: 0; z-index: 1; border-top: 1px dashed #cfbce5; pointer-events: none; }
+.traffic-bar { position: relative; display: flex; flex: 1 1 0; min-width: 0; justify-content: center; align-items: end; border-radius: 5px 5px 0 0; }
+.traffic-bar:hover, .traffic-bar[aria-pressed="true"] { background: #ffffff15; }
+.traffic-fill { width: 70%; max-width: 43px; min-height: 3px; border-radius: 4px 4px 0 0; background: #f3a685; }
+.traffic-bar[data-healthy="true"] .traffic-fill { background: #a4dbbb; }
+.traffic-bar time { position: absolute; top: calc(100% + 5px); color: #ece3f2; font: 9px/1.1 var(--mono); }
+.traffic-bar:nth-of-type(even) time { top: calc(100% + 15px); }
+.traffic-reading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px; color: #eee4f5; font-size: 11px; }
+.traffic-reading span:last-child { color: #d8c9e5; }
+.console-actions { margin-bottom: 11px; gap: 6px; }
+.console-form { display: flex; gap: 6px; }
+.console-form input { min-width: 0; flex: 1; font-family: var(--mono); }
+.on-call :is(input:not([type="radio"]), select, textarea) { min-width: 0; padding: 7px 9px; border: 1px solid #cdc6d0; border-radius: 7px; background: #fff; font-size: 13px; color: #29233b; }
+.shift-console { min-height: 126px; max-height: 260px; margin-top: 9px; padding: 11px; overflow: auto; border-radius: 8px; background: #29243c; color: #f4eff8; font: 11px/1.45 var(--mono); overflow-wrap: anywhere; }
+.shift-console > div { color: #ffd1bd; margin-bottom: 7px; }
+.shift-console pre { white-space: pre-wrap; }
+.console-feedback { margin-top: 7px; color: #8d301b; font-size: 13px; }
+.shift-field-label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 750; }
+.shift-diff, .shift-yaml pre { margin-block: 10px; padding: 10px; border-radius: 8px; background: #f3eff5; color: #312840; font: 11px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.shift-diff .diff-out { background: #f9ded8; color: #722a20; }
+.shift-diff .diff-in { background: #dceee1; color: #205237; }
+.shift-yaml summary { cursor: pointer; width: fit-content; font-size: 13px; font-weight: 750; color: #574478; }
+.shift-prediction { margin-top: 12px; }
+.shift-prediction legend { margin-bottom: 4px; font-size: 13px; font-weight: 750; }
+.shift-prediction label { display: block; padding-block: 2px; color: #403650; font-size: 13px; }
+.shift-prediction input { accent-color: #7953a8; }
+.shift-maintenance { margin-bottom: 12px; }
+.shift-entries { max-height: 230px; overflow: auto; padding: 0 4px 0 0; }
+.shift-entries li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px; padding-block: 7px; border-top: 1px solid var(--line); font-size: 13px; }
+.shift-entries time { padding-top: 1px; font: 11px/1.5 var(--mono); color: #655779; }
+.shift-entries p { color: var(--muted); font-size: 12px; }
+.rewind-button { display: grid; place-items: center; color: #574478; min-width: 34px; min-height: 34px; border-radius: 5px; }
+.rewind-button:hover { background: #f1ebf5; }
+.rewind-confirm { padding: 8px; margin-bottom: 8px; border-radius: 7px; background: #f3eff5; }
+.rewind-confirm p { margin: 0 0 7px; }
+.shift-handoff { margin-top: 14px; }
+.on-call .shift-handoff textarea { display: block; width: 100%; resize: vertical; }
+.handoff-feedback { margin-top: 13px; border-top: 1px solid var(--line); padding-top: 9px; }
+.handoff-feedback li { display: flex; gap: 6px; margin-top: 4px; font-size: 13px; }
+.handoff-feedback li svg { flex: none; color: #574478; }
+
+@media (max-width: 1050px) {
+  .shift-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 430px) {
+  .on-call-card { padding: 12px; }
+  .traffic-plot { grid-template-columns: 24px minmax(0, 1fr); gap: 4px; }
+  .traffic-bar time { font-size: 8px; }
+}
