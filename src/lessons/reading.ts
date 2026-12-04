@@ -1,3 +1,7 @@
+import { permissionsReading } from './permissions'
+import { schedulingReading } from './scheduling'
+import { statefulsetsReading } from './statefulsets'
+
 export type LessonReading = {
   opening: { title: string; text: string }
   example: {
@@ -15,6 +19,9 @@ function doc(title: string, path: string) {
 }
 
 export const lessonReading = {
+  permissions: permissionsReading,
+  scheduling: schedulingReading,
+  statefulsets: statefulsetsReading,
   architecture: {
     opening: {
       title: 'You ask Kubernetes to run a website',

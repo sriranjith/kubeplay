@@ -14,7 +14,10 @@ import { deployments } from './lessons/deployments'
 import { configuration } from './lessons/configuration'
 import { jobs } from './lessons/jobs'
 import { networking } from './lessons/networking'
+import { permissions } from './lessons/permissions'
 import { reliability } from './lessons/reliability'
+import { scheduling } from './lessons/scheduling'
+import { statefulsets } from './lessons/statefulsets'
 import { storage } from './lessons/storage'
 import { troubleshooting } from './lessons/troubleshooting'
 import type { LessonContent, LessonIcon } from './lessons/types'
@@ -84,6 +87,9 @@ const lessons = {
   configuration: interactivePage('configuration', '07', configuration),
   jobs: interactivePage('jobs', '08', jobs),
   troubleshooting: interactivePage('troubleshooting', '09', troubleshooting),
+  permissions: interactivePage('permissions', '10', permissions),
+  scheduling: interactivePage('scheduling', '11', scheduling),
+  statefulsets: interactivePage('statefulsets', '12', statefulsets),
 } satisfies Record<string, LessonPage>
 
 type LessonId = keyof typeof lessons

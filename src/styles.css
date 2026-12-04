@@ -397,3 +397,9 @@ h1 em { color: var(--accent); font-style: normal; }
   .lesson-opening h2, .worked-example h2, .lesson-mechanics h2 { font-size: 20px; }
   .worked-result dl { grid-template-columns: minmax(0, 1fr); }
 }
+
+.pod-experiments:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+@media (max-width: 610px) {
+  .pod-experiments:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

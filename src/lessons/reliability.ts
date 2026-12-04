@@ -1,4 +1,5 @@
 import { panel, tile } from './fixtures'
+import { gracefulShutdown, shutdownDocs } from './shutdown'
 import type { LessonContent } from './types'
 
 const docs = 'https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/'
@@ -15,7 +16,7 @@ export const reliability: LessonContent = {
   heading: 'Handle load and',
   emphasis: 'failure.',
   intro: 'Keep traffic flowing when load spikes, an app becomes unhealthy, or a node needs maintenance. See which controller handles each job and where its guarantees end.',
-  minutes: 20,
+  minutes: 23,
   basics: {
     title: 'Three questions for a reliable app',
     terms: [
@@ -27,7 +28,7 @@ export const reliability: LessonContent = {
   },
   lab: {
     title: 'The reliability lab',
-    prompt: 'Warm up an app, send a traffic spike, and work through a node drain.',
+    prompt: 'Warm up an app, send a traffic spike, drain a node, and see what happens to an in-flight request.',
     diagram: 'Workload health and capacity',
     experiments: [
       {
@@ -124,6 +125,7 @@ export const reliability: LessonContent = {
           },
         },
       },
+      gracefulShutdown,
     ],
   },
   recap: {
@@ -134,6 +136,7 @@ export const reliability: LessonContent = {
       { title: 'Maintenance or failure', description: 'Use a PDB to limit supported voluntary evictions and placement rules to reduce the impact of losing a node or zone.' },
     ],
     details: [
+      { title: 'Choose a shutdown budget that matches real requests', description: 'A typical Service stops routing normal new traffic to an endpoint once its terminating state is reflected in routing. The app still needs to handle its stop signal and finish existing work. The grace period includes any preStop hook time. Test shutdown with representative requests rather than assuming a healthy replacement preserves open connections.', source: { title: 'Pods and endpoints termination flow', href: shutdownDocs } },
       { title: 'Read HPA configuration and use more than CPU', description: 'CPU utilization is measured against resource requests. HPA can also use memory, custom, or external metrics when the relevant APIs are available. With multiple metrics, it generally takes the largest replica recommendation. Set minimums, maximums, stability windows, and scaling policies for the workload.', code: `apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -163,6 +166,7 @@ spec:
     { prompt: 'Two replicas average 120% CPU against a 60% target. What is the simplified HPA recommendation?', choices: ['Two replicas', 'Four replicas', 'Six replicas'], correct: 1, hint: 'Multiply the current count by the ratio of measured utilization to target.', explanation: '120 divided by 60 is 2. Twice the current replica count of 2 is 4, before other policies or scaling rules.' },
     { prompt: 'The HPA wants four replicas and two Pods cannot be scheduled for lack of CPU. What can add capacity?', choices: ['A second Service', 'A liveness probe', 'A node autoscaler'], correct: 2, hint: 'The desired Pod count has already changed. What resource is missing?', explanation: 'Where a compatible node group can grow, a node autoscaler can add machines for the Pending Pods.' },
     { prompt: 'Which event can a PodDisruptionBudget limit?', choices: ['A planned eviction through the Eviction API', 'A hardware failure', 'A direct Pod deletion'], correct: 0, hint: 'Think about what Kubernetes can accept or reject during a planned drain.', explanation: 'The Eviction API checks PDBs. A PDB cannot prevent involuntary failures, and direct deletion bypasses it.' },
+    { prompt: 'The replacement is ready, but the old Pod needs 12 seconds for an existing request. What can help that request finish?', choices: ['A shorter liveness interval', 'A 30-second grace period and an app that drains requests', 'Adding the old Pod back to normal Service traffic'], correct: 1, explanation: 'Traffic routing sends new requests elsewhere. The running process needs enough time and shutdown logic to complete the request it already accepted.' },
   ],
   quizSubtitle: 'Practice choosing the right control for traffic, capacity, and planned maintenance.',
   docs,
