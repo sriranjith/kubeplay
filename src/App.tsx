@@ -8,6 +8,8 @@ import { PodLab, podQuestions } from './PodLab'
 import { PodBasics, PodRecap } from './PodGuide'
 import { questions as architectureQuestions } from './architecture'
 import { LessonBasics, LessonLab, LessonRecap } from './lessons/LessonLab'
+import { LessonMechanics, LessonOpening, WorkedExample } from './lessons/LessonReading'
+import { lessonReading } from './lessons/reading'
 import { deployments } from './lessons/deployments'
 import { configuration } from './lessons/configuration'
 import { jobs } from './lessons/jobs'
@@ -29,7 +31,6 @@ type LessonPage = {
   emphasis: string
   intro: string
   minutes: number
-  level: LessonContent['level']
   Activity?: ComponentType
   curriculum?: LessonContent
   questions: readonly QuizQuestion[]
@@ -53,7 +54,6 @@ const lessons = {
     emphasis: 'cluster.',
     intro: 'The control plane makes decisions. Worker nodes run your apps. Follow a deployment to see how they work together.',
     minutes: 8,
-    level: 'Beginner',
     Activity: ArchitectureLab,
     questions: architectureQuestions,
     quizSubtitle: 'Match each job to the component that does it.',
@@ -70,7 +70,6 @@ const lessons = {
     emphasis: 'Pod.',
     intro: 'You’ve seen how Kubernetes starts a Pod. Now look inside one to see how its containers talk to each other and what Kubernetes does when something stops.',
     minutes: 10,
-    level: 'Beginner',
     Activity: PodLab,
     questions: podQuestions,
     quizSubtitle: 'Check what containers share and what happens when a Pod is replaced.',
@@ -151,6 +150,7 @@ export function App() {
   const selected = availableLessons.find((id) => id === requested)
   const current = selected ?? 'architecture'
   const lesson: LessonPage = lessons[current]
+  const reading = lessonReading[current]
   const nextId = availableLessons[availableLessons.indexOf(current) + 1]
   const nextLesson = nextId ? lessons[nextId] : undefined
   const complete = completed.includes(current)
@@ -182,21 +182,24 @@ export function App() {
         <main id="main" className="content">
           {selected ? <>
           <div className="hero">
-            <p className="eyebrow hero-kicker"><span /> Lesson {lesson.number} / {lesson.level === 'Beginner' ? 'Foundations' : 'Operate a cluster'}</p>
+            <p className="eyebrow hero-kicker"><span /> Lesson {lesson.number}</p>
             <h1>{lesson.heading} <em>{lesson.emphasis}</em></h1>
             <p className="intro">{lesson.intro}</p>
-            <div className="lesson-meta"><span><Icon name="clock" size={15} /> {lesson.minutes} min</span><span><Icon name="bolt" size={15} /> {lesson.level}</span>{complete && <span className="complete"><Icon name="check" size={15} /> Completed</span>}</div>
+            <div className="lesson-meta"><span><Icon name="clock" size={15} /> {lesson.minutes} min</span>{complete && <span className="complete"><Icon name="check" size={15} /> Completed</span>}</div>
             <div className="hero-actions">
               {linkedPractice && <a className="continue-link" href={sitePath(`?practice=${linkedPractice.id}#workbench`)}>Practice with kubectl<Icon name="terminal" size={16} /></a>}
-              {(current === 'pods' || curriculum) && <a className="continue-link" href="#lab">{current === 'pods' ? 'Jump to the Pod lab' : 'Jump to the lab'}<Icon name="arrow" size={16} /></a>}
+              <a className="continue-link" href="#lab">Jump to the lab<Icon name="arrow" size={16} /></a>
               {complete && nextLesson && <a className="continue-link" href={nextLesson.href}>Continue to {nextLesson.title}<Icon name="arrow" size={16} /></a>}
             </div>
           </div>
+          <LessonOpening opening={reading.opening} />
           {current === 'pods' && <PodBasics />}
           {curriculum && <LessonBasics basics={curriculum.basics} />}
           {Activity ? <Activity /> : curriculum && <LessonLab lab={curriculum.lab} icon={curriculum.icon} />}
+          <WorkedExample example={reading.example} />
           {current === 'pods' && <PodRecap />}
           {curriculum && <LessonRecap recap={curriculum.recap} />}
+          <LessonMechanics details={reading.details} />
           <KnowledgeCheck questions={lesson.questions} title={lesson.title} subtitle={lesson.quizSubtitle} nextLesson={nextLesson} onComplete={completeLesson} />
           <footer className="page-footer"><p>{lesson.note}</p><a href={lesson.docs} target="_blank" rel="noreferrer">{lesson.docsLabel} <Icon name="external" size={14} /></a></footer>
           </> : <Practice stageId={params.get('practice')} mode={params.get('mode')} followOnLessons={followOnLessons.map((id) => lessons[id])} />}

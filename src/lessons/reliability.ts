@@ -16,7 +16,6 @@ export const reliability: LessonContent = {
   emphasis: 'failure.',
   intro: 'Keep traffic flowing when load spikes, an app becomes unhealthy, or a node needs maintenance. See which controller handles each job and where its guarantees end.',
   minutes: 20,
-  level: 'Intermediate',
   basics: {
     title: 'Three questions for a reliable app',
     terms: [

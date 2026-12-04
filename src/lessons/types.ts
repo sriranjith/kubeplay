@@ -47,7 +47,6 @@ export type LessonContent = {
   emphasis: string
   intro: string
   minutes: number
-  level: 'Beginner' | 'Intermediate'
   basics: { title: string; terms: readonly (Note & { icon: LessonIcon })[]; connection: string }
   lab: { title: string; prompt: string; diagram: string; experiments: readonly Experiment[] }
   recap: {

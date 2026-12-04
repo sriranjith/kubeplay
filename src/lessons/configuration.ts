@@ -14,7 +14,6 @@ export const configuration: LessonContent = {
   emphasis: 'Protect credentials.',
   intro: 'Change the greeting in hello without building another image. See when a running Pod receives new settings and what happens if the next release needs a missing credential.',
   minutes: 14,
-  level: 'Intermediate',
   basics: {
     title: 'What goes where?',
     terms: [

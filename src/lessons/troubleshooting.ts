@@ -14,7 +14,6 @@ export const troubleshooting: LessonContent = {
   emphasis: 'Verify the fix.',
   intro: 'Treat each hello incident like a short on-call exercise. Choose the next command, follow the evidence, and prove that the app works again.',
   minutes: 17,
-  level: 'Intermediate',
   basics: {
     title: 'Start with the evidence closest to the symptom',
     terms: [

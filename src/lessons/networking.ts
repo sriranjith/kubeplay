@@ -16,7 +16,6 @@ export const networking: LessonContent = {
   emphasis: 'request.',
   intro: 'Pods and their IP addresses can change. Learn how a stable Service name finds ready backends, how traffic gets into the cluster, and where NetworkPolicy fits.',
   minutes: 17,
-  level: 'Intermediate',
   basics: {
     title: 'From name to container',
     terms: [

@@ -13,7 +13,6 @@ export const jobs: LessonContent = {
   emphasis: 'Finish it.',
   intro: 'Run a one-time check against the hello Service, decide what happens when it fails, and schedule it without accidentally overlapping runs.',
   minutes: 15,
-  level: 'Intermediate',
   basics: {
     title: 'Work that has an end',
     terms: [

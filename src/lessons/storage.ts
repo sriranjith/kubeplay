@@ -14,7 +14,6 @@ export const storage: LessonContent = {
   emphasis: 'data.',
   intro: 'Pods come and go. Choose which files can disappear with a Pod, which should outlive it, and what Kubernetes should do with the disk when its claim is deleted.',
   minutes: 16,
-  level: 'Intermediate',
   basics: {
     title: 'From a file path to a disk',
     terms: [

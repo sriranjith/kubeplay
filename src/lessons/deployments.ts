@@ -13,7 +13,6 @@ export const deployments: LessonContent = {
   emphasis: 'version.',
   intro: 'Keep enough copies of your app running while you change what those copies run. Follow the handoff between a Deployment, its ReplicaSets, and its Pods.',
   minutes: 15,
-  level: 'Beginner',
   basics: {
     title: 'Who keeps the app running?',
     terms: [

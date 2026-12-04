@@ -152,7 +152,7 @@ hello-7f6ddd4c99    1         1         0`,
         before: 'Two v1 replicas are ready.',
         after: 'A new ReplicaSet can start one extra Pod while both v1 replicas stay ready.',
         why: 'Changing a template environment value triggers a rollout. maxSurge: 1 permits one extra replica and maxUnavailable: 0 keeps the existing available capacity during the update.',
-        diagnose: 'A fast cluster may finish before you run get. Use rollout status and check the ReplicaSets to confirm the update instead of relying on seeing this exact intermediate state.',
+        diagnose: 'A fast cluster may finish before you run get. Use rollout status and check the ReplicaSets to confirm the update even if you miss this point in the rollout.',
       },
       {
         title: 'Confirm the release',

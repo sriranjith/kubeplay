@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Icon } from '../Icon'
+import { LessonOpening } from '../lessons/LessonReading'
 import { isLocalSite, sitePath, usesLivePractice } from '../sitePath'
 import { formatCommand, practiceSequence, practiceStages } from './workflow'
 import { LocalCommandLog, LocalSetup } from './LocalSetup'
 import { ManifestPreview } from './ManifestPreview'
+import { practiceNotes, practiceOpening } from './reading'
 import { useLocalPractice } from './useLocalPractice'
 
 function progressKey(id: string) {
@@ -52,6 +54,7 @@ export function Practice({ stageId, mode, followOnLessons }: { stageId: string |
   const matchingIndex = practiceStages.findIndex(({ id }) => id === stageId)
   const stageIndex = Math.max(0, matchingIndex)
   const stage = practiceStages[stageIndex]
+  const note = practiceNotes[stage.id]
   const next = practiceStages[stageIndex + 1]
   const previous = practiceStages[stageIndex - 1]
   const isLoopback = isLocalSite()
@@ -110,6 +113,7 @@ export function Practice({ stageId, mode, followOnLessons }: { stageId: string |
       </div>
 
       {useLive && !ready && localSetup}
+      <LessonOpening opening={practiceOpening} />
 
       <nav className="practice-path" aria-label="Practice checkpoints">
         <div className="practice-path-heading"><h2>Follow the same app</h2><span>{complete} of {practiceStages.length} complete</span></div>
@@ -175,6 +179,10 @@ export function Practice({ stageId, mode, followOnLessons }: { stageId: string |
           {local.snapshot?.error && <p className="local-error" role="status">{local.snapshot.error}</p>}
           {!local.snapshot && <p>Reading the local cluster…</p>}
           <button type="button" className="outline-button" onClick={() => void local.refreshState()}>Refresh cluster state <Icon name="refresh" size={16} /></button>
+        </details>}
+        {note && <details className="pod-extra workbench-reading">
+          <summary>{note.title}</summary>
+          <p>{note.text}</p>
         </details>}
         <footer className="practice-footer">
           <a href={sitePath(`?lesson=${stage.lesson}`)}>Explore the related lesson <Icon name="arrow" size={15} /></a>
