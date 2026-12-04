@@ -338,10 +338,6 @@ h1 em { color: var(--accent); font-style: normal; }
 .practice-state .next-button { justify-content: space-between; }
 .practice-done { display: flex; gap: 6px; align-items: center; color: #365637; font-size: 13px; font-weight: 750; }
 .practice-footer { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 13px; padding-top: 9px; border-top: 1px solid var(--line); }
-.practice-setup ol { list-style: decimal; margin: 12px 0 8px 17px; display: grid; gap: 8px; color: var(--muted); font-size: 13px; }
-.practice-setup li > a { color: #574778; font-weight: 750; text-decoration: underline; }
-.practice-files { display: flex; flex-wrap: wrap; gap: 5px; }
-.practice-files .outline-button { min-height: 34px; }
 .practice-setup-note { color: var(--muted); font-size: 12px; margin-top: 9px; }
 
 @media (max-width: 860px) {
@@ -384,9 +380,3 @@ h1 em { color: var(--accent); font-style: normal; }
 @media (max-width: 530px) {
   .local-checks { grid-template-columns: minmax(0, 1fr); }
 }
-
-.launcher-download { margin-top: 12px; }
-.launcher-options { width: min(100%, 620px); margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fefdfb; color: var(--muted); font-size: 13px; }
-.launcher-options .practice-files { margin: 8px 0; }
-.launcher-options p > a { display: inline-flex; align-items: center; gap: 4px; color: #574778; font-weight: 750; }
-.launcher-options p > a:hover { text-decoration: underline; }

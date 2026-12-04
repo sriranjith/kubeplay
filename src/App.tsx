@@ -18,7 +18,7 @@ import { troubleshooting } from './lessons/troubleshooting'
 import type { LessonContent, LessonIcon } from './lessons/types'
 import { Practice } from './practice/Practice'
 import { practiceStages } from './practice/workflow'
-import { sitePath } from './sitePath'
+import { sitePath, usesLivePractice } from './sitePath'
 
 type LessonPage = {
   title: string
@@ -176,7 +176,7 @@ export function App() {
           <Brand mobile />
           <div className="breadcrumb"><span>Learn</span><Icon name="chevron" size={13} /><strong>{pageTitle}</strong></div>
           {selected ? <a className="top-quiz" href="#knowledge-check"><Icon name="target" size={17} /> Quick check</a>
-            : <a className="top-quiz" href="#local-setup"><Icon name="terminal" size={17} /> Local setup</a>}
+            : usesLivePractice(params.get('mode')) && <a className="top-quiz" href="#local-setup"><Icon name="terminal" size={17} /> Local setup</a>}
         </header>
         <details className="practice-mobile-lessons"><summary>Browse lessons</summary><nav className="mobile-lessons" aria-label="Lessons"><LessonLinks current={selected ?? null} completed={completed} /></nav></details>
         <main id="main" className="content">

@@ -27,19 +27,6 @@ jobs:
         env:
           PAGES_BASE: /${{ github.event.repository.name }}/
         run: npm run build -- --base="$PAGES_BASE"
-      - name: Package Guided Practice downloads
-        run: |
-          npm exec vite build -- --mode launcher
-          scripts/package-local-practice.sh
-      - name: Check the packaged runner on Linux
-        run: |
-          bundle=$(mktemp -d)
-          unzip -q dist/downloads/kubeplay-linux-x64.zip -d "$bundle"
-          "$bundle/Kubeplay/runtime/node" "$bundle/Kubeplay/server/launch.mjs" --no-open &
-          runner=$!
-          trap 'kill "$runner"' EXIT
-          curl --fail --silent --show-error --retry 5 --retry-connrefused http://127.0.0.1:43157/__kubeplay/launcher
-          curl --fail --silent http://127.0.0.1:43157/practice/deployment.yaml | grep -q 'kind: Deployment'
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

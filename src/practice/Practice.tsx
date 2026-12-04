@@ -1,14 +1,10 @@
 import { useState } from 'react'
 import { Icon } from '../Icon'
-import { sitePath } from '../sitePath'
+import { isLocalSite, sitePath, usesLivePractice } from '../sitePath'
 import { formatCommand, practiceSequence, practiceStages } from './workflow'
 import { LocalCommandLog, LocalSetup } from './LocalSetup'
-import { LocalDownload } from './LocalDownload'
 import { ManifestPreview } from './ManifestPreview'
 import { useLocalPractice } from './useLocalPractice'
-
-const setupCommand = 'kind create cluster --name kubeplay'
-const files = ['namespace.yaml', 'pod.yaml', 'deployment.yaml', 'service.yaml', 'storage.yaml']
 
 function progressKey(id: string) {
   return `kubeplay.practice.${id}.steps`
@@ -40,7 +36,7 @@ function CopyCommand({ command }: { command: string }) {
   return (
     <div className="practice-command">
       <div className="practice-command-bar">
-        <span><Icon name="terminal" size={15} /> Terminal commands</span>
+        <span><Icon name="terminal" size={15} /> Example commands</span>
         <button className="practice-copy" type="button" onClick={copy} aria-label="Copy commands">
           {message === 'Copied' ? 'Copied' : 'Copy'}
         </button>
@@ -52,14 +48,14 @@ function CopyCommand({ command }: { command: string }) {
   )
 }
 
-export function Practice({ stageId, mode, followOnLessons, standalone = false }: { stageId: string | null; mode: string | null; followOnLessons: readonly { href: string; title: string; intro: string }[]; standalone?: boolean }) {
+export function Practice({ stageId, mode, followOnLessons }: { stageId: string | null; mode: string | null; followOnLessons: readonly { href: string; title: string; intro: string }[] }) {
   const matchingIndex = practiceStages.findIndex(({ id }) => id === stageId)
   const stageIndex = Math.max(0, matchingIndex)
   const stage = practiceStages[stageIndex]
   const next = practiceStages[stageIndex + 1]
   const previous = practiceStages[stageIndex - 1]
-  const isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
-  const useLive = isLoopback && (mode === 'local' || (!mode && import.meta.env.DEV))
+  const isLoopback = isLocalSite()
+  const useLive = usesLivePractice(mode)
   const local = useLocalPractice(useLive)
   const currentMode = useLive ? 'local' : 'simulation'
   const [progress, setProgress] = useState(readProgress)
@@ -108,10 +104,9 @@ export function Practice({ stageId, mode, followOnLessons, standalone = false }:
         <h1>Deploy an app. <em>Fix what breaks.</em></h1>
         <p className="intro">Run a small web app called <strong>hello</strong>. Follow it from an empty cluster to a Service, persistent data, and a failed release you can recover.</p>
         <div className="hero-actions">
-          <a className="continue-link" href={useLive && !ready ? '#local-setup' : '#workbench'}>{useLive && !ready ? 'Set up local Kubernetes' : 'Go to the walkthrough'} <Icon name="arrow" size={16} /></a>
+          <a className="continue-link" href={useLive && !ready ? '#local-setup' : '#workbench'}>{useLive && !ready ? 'Set up local Kubernetes' : 'Start practice'} <Icon name="arrow" size={16} /></a>
           {isLoopback && <a className="continue-link" href={useLive ? simulationHref : localHref}>{useLive ? 'Switch to browser simulation' : 'Run on this computer'} <Icon name="terminal" size={16} /></a>}
         </div>
-        {!isLoopback && !standalone && <LocalDownload stage={stage.id} />}
       </div>
 
       {useLive && !ready && localSetup}
@@ -167,7 +162,7 @@ export function Practice({ stageId, mode, followOnLessons, standalone = false }:
             {!revealed ? useLive ? !ready ? <a className="outline-button" href="#local-setup">Set up the practice cluster</a>
               : nextLive?.stage !== stage.id && nextLive ? <a className="outline-button" href={checkpointHref(nextLive.stage)}>Go to the next unfinished checkpoint <Icon name="arrow" size={17} /></a>
               : <button type="button" className="primary-button next-button" disabled={busy || nextLive?.index !== stepIndex} onClick={runLive}>{busy ? 'Running on this computer…' : local.failure ? 'Retry this step' : 'Run locally'} <Icon name="play" size={17} /></button>
-              : <button type="button" className="primary-button next-button" onClick={runPreview}>Simulate these commands <Icon name="play" size={17} /></button>
+              : <button type="button" className="primary-button next-button" onClick={runPreview}>Try this step <Icon name="play" size={17} /></button>
               : stepIndex < stage.steps.length - 1 ? <button type="button" className="primary-button next-button" disabled={busy} onClick={() => selectStep(stepIndex + 1)}>Next command <Icon name="arrow" size={17} /></button>
               : next ? <a className="primary-button next-button" href={checkpointHref(next.id)}>Next checkpoint <Icon name="arrow" size={17} /></a>
               : <p className="practice-done"><Icon name="check" size={18} /> The app is serving again.</p>}
@@ -182,13 +177,13 @@ export function Practice({ stageId, mode, followOnLessons, standalone = false }:
           <button type="button" className="outline-button" onClick={() => void local.refreshState()}>Refresh cluster state <Icon name="refresh" size={16} /></button>
         </details>}
         <footer className="practice-footer">
-          {!standalone && <a href={sitePath(`?lesson=${stage.lesson}`)}>Explore the related lesson <Icon name="arrow" size={15} /></a>}
+          <a href={sitePath(`?lesson=${stage.lesson}`)}>Explore the related lesson <Icon name="arrow" size={15} /></a>
           <a href={stage.docs.href} target="_blank" rel="noreferrer">{stage.docs.title} <Icon name="external" size={15} /></a>
           {previous && <a href={checkpointHref(previous.id)}>Previous checkpoint</a>}
         </footer>
       </section>
 
-      {followOnLessons.length > 0 && <section className="pod-guide practice-follow-on" aria-labelledby="practice-follow-on-title">
+      <section className="pod-guide practice-follow-on" aria-labelledby="practice-follow-on-title">
         <h2 id="practice-follow-on-title">Keep working with hello</h2>
         <div className="pod-basics">
           {followOnLessons.map(({ href, title, intro }) => (
@@ -198,20 +193,9 @@ export function Practice({ stageId, mode, followOnLessons, standalone = false }:
             </a>
           ))}
         </div>
-      </section>}
+      </section>
 
       {useLive && ready && localSetup}
-      {!useLive && <section className="knowledge practice-setup" id="local-setup" aria-labelledby="setup-title">
-        <header><span className="section-icon"><Icon name="layers" size={21} /></span><div><h2 id="setup-title">Run the same commands locally</h2><p>Use an isolated cluster created for this project.</p></div></header>
-        <ol>
-          <li>Install <a href="https://kind.sigs.k8s.io/docs/user/quick-start/" target="_blank" rel="noreferrer">kind and its container runtime</a> and <a href="https://kubernetes.io/docs/tasks/tools/" target="_blank" rel="noreferrer">kubectl</a>. Start the container runtime and create the named practice cluster.</li>
-          <li><CopyCommand command={setupCommand} /></li>
-          <li>Download the five manifests into one folder. Open a terminal in that folder and run the checkpoints in order. Every cluster command in the walkthrough targets <code>kind-kubeplay</code>. The storage checkpoint needs a working default StorageClass.</li>
-        </ol>
-        <div className="practice-files">{files.map((file) => <a className="outline-button" key={file} href={sitePath(`practice/${file}`)} download>{file}<Icon name="external" size={14} /></a>)}</div>
-        <p className="practice-setup-note">The browser shows example output with shortened names and columns. Real timings, IPs, and generated names will vary.</p>
-        <details className="pod-extra"><summary>Clean up the local exercise</summary><p>When you no longer need this dedicated cluster, running <code>kind delete cluster --name kubeplay</code> removes the cluster and its practice data.</p></details>
-      </section>}
     </>
   )
 }
