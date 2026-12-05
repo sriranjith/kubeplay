@@ -1,0 +1,223 @@
+import type { LessonIcon } from '../lessons/types'
+
+type Stop = {
+  title: string
+  label: string
+  icon: LessonIcon
+  handoff: string
+  explanation: string
+  example: string
+  inspect: string
+  output: string
+  failure: string
+  deeper: string
+  use: string
+  lesson: string
+  docs: { title: string; url: string }
+}
+
+const kube = (title: string, path: string) => ({ title, url: `https://kubernetes.io/docs/${path}` })
+
+export const stops = {
+  source: {
+    title: 'Git & registry', label: 'Build and publish', icon: 'book',
+    handoff: 'Reviewed change → tested image and release inputs',
+    explanation: 'Build checkout once, test it, then promote the same artifact through environments. Kubernetes later consumes the image and the rendered workload configuration.',
+    example: 'Commit 9fa82d changes the inventory timeout. CI tests v2 and publishes an immutable digest. The production change references that digest after staging checks.',
+    inspect: 'git show --stat 9fa82d\ncat overlays/production/kustomization.yaml',
+    output: '# Image entry in the production overlay\nimages:\n- name: registry.example/checkout\n  digest: sha256:8d6aa7ecf5d7580ac9cfa85a658d57fdb1c51fbe9a311fd34164db3bc50701ce',
+    failure: 'A mutable tag can resolve to a different artifact later. Use the recorded digest to compare the source, the rendered Deployment, and the running image.',
+    deeper: 'For a multi-platform image, a pinned index digest identifies the index. A node can pull a platform-specific manifest underneath it, so runtime image IDs can legitimately differ from the pinned index.',
+    use: 'Release promotion, artifact traceability, rollback to a tested build.', lesson: 'delivery',
+    docs: kube('Container images and digests', 'concepts/containers/images/'),
+  },
+  delivery: {
+    title: 'Delivery', label: 'Render and reconcile', icon: 'layers',
+    handoff: 'Versioned desired state → Kubernetes API request',
+    explanation: 'A delivery system renders environment-specific YAML and applies it. A GitOps controller can also compare desired and live state continuously.',
+    example: 'The production overlay changes the canary digest and keeps its traffic weight at 5%. Review both the workload and the route before merging.',
+    inspect: 'kubectl kustomize overlays/production\nkubectl diff --server-side -k overlays/production',
+    output: '# Review summary\nDeployment/checkout-canary: image digest changed\nHTTPRoute/checkout: stable/canary remains 95/5',
+    failure: 'A live edit may be overwritten when drift reconciliation runs. Find the owning source and use its rollback or incident procedure.',
+    deeper: 'Server-Side Apply tracks field ownership. Check managedFields when two automation systems disagree. If HPA manages replicas, coordinate the handoff before removing the replica count from delivery manifests.',
+    use: 'Preflight a release, reconcile drift, or resolve ownership conflicts.', lesson: 'delivery',
+    docs: kube('Server-Side Apply', 'reference/using-api/server-side-apply/'),
+  },
+  api: {
+    title: 'API & policy', label: 'Admit and store', icon: 'lock',
+    handoff: 'Authenticated request → authorized and admitted object',
+    explanation: 'The API server authenticates the caller, checks authorization, then runs applicable admission checks for a write. Controllers observe persisted Kubernetes objects through the API.',
+    example: 'The delivery identity can update Deployments. A server-side dry run checks that write, but the ReplicaSet’s later Pod create can still violate a Pod-level policy.',
+    inspect: 'kubectl -n storefront apply --dry-run=server -f checkout.yaml\nkubectl -n storefront describe rs CHECKOUT_REPLICASET',
+    output: 'deployment.apps/checkout configured (server dry run)\nReplicaSet Event: FailedCreate · violates PodSecurity "restricted"',
+    failure: 'An accepted parent object can have rejected children. Inspect the owning controller’s Events and correct the Pod template in its source.',
+    deeper: 'Admission can mutate or validate the request. A matching webhook’s timeout and failure policy can affect API availability. Reconcile status is a later observation and can lag the write.',
+    use: 'Distinguish missing permissions, admission rejection, and controller lag.', lesson: 'security',
+    docs: kube('Admission controllers', 'reference/access-authn-authz/admission-controllers/'),
+  },
+  controllers: {
+    title: 'Controllers', label: 'Converge on intent', icon: 'refresh',
+    handoff: 'Deployment → ReplicaSet → requested Pods',
+    explanation: 'Controllers compare desired and observed state. A Deployment creates or updates ReplicaSets, and a ReplicaSet creates the Pods its template calls for.',
+    example: 'Checkout needs six replicas. maxSurge allows one extra Pod during the rollout, so the previous revision can keep serving while the first new Pod gets ready.',
+    inspect: 'kubectl -n storefront get deployment checkout -o yaml\nkubectl -n storefront get rs -l app=checkout',
+    output: 'Deployment generation: 12 · observedGeneration: 12\ncheckout-old: 6/6 Ready\ncheckout-new: 0/1 Ready',
+    failure: 'If status reflects an older generation, the controller has yet to report on the latest change. If it is current, inspect the new ReplicaSet and Pods.',
+    deeper: 'Watches resume from resourceVersion where possible and can require a fresh list after 410 Gone. Controllers should be able to converge from current state. Deployment revisions track Pod template history, while generation tracks changes to desired state.',
+    use: 'Read a stalled rollout and separate API storage from reconciliation.', lesson: 'deployments',
+    docs: kube('Deployment status and rollout behavior', 'concepts/workloads/controllers/deployment/'),
+  },
+  schedule: {
+    title: 'Scheduler', label: 'Choose a node', icon: 'target',
+    handoff: 'Unassigned Pod → binding to an eligible worker',
+    explanation: 'The scheduler filters and scores workers using declared requests and constraints. A Pod with no assigned node has yet to reach the kubelet startup stage.',
+    example: 'A replacement checkout Pod requests 700m CPU on an allowed pool. The remaining eligible workers each have less than 700m allocatable CPU left after existing requests.',
+    inspect: 'kubectl -n storefront get pods -l app=checkout -o wide\nkubectl -n storefront describe pod CHECKOUT_POD',
+    output: 'NODE: <none>\nWarning FailedScheduling: 0/3 nodes are available: 3 Insufficient cpu',
+    failure: 'Read the full scheduling message before changing requests. Also check affinity, taints and tolerations, spread constraints, available topology, and storage binding.',
+    deeper: 'Scheduling uses requests and node allocatable, not the CPU sampled by kubectl top. With WaitForFirstConsumer, placement and volume binding can be coordinated. If node autoscaling is installed, it still needs an eligible pool that can satisfy the Pod.',
+    use: 'Explain Pending replicas and plan multi-zone capacity.', lesson: 'scheduling',
+    docs: kube('Kubernetes scheduling', 'concepts/scheduling-eviction/kube-scheduler/'),
+  },
+  start: {
+    title: 'Node startup', label: 'Start containers', icon: 'chip',
+    handoff: 'Assigned Pod → runtime, Pod networking, and mounted inputs',
+    explanation: 'The kubelet works with the container runtime and node integrations to get a Pod running. Startup can depend on the image, network setup, mounts, configuration, and init containers.',
+    example: 'The v2 Pod has a node. It is waiting to start because the registry did not recognize its image reference.',
+    inspect: 'kubectl -n storefront describe pod CHECKOUT_POD\nkubectl -n storefront logs CHECKOUT_POD -c web --previous',
+    output: 'Node: worker-b\nWaiting reason: ImagePullBackOff\nEvent: failed to resolve image reference',
+    failure: 'If the image never started, previous logs may not exist. Read the Pod’s Events for pull, sandbox, or mount errors. Use previous logs after a container has restarted.',
+    deeper: 'The kubelet talks to its runtime through CRI. CNI establishes Pod networking in typical deployments, and CSI handles storage when used. A Running phase, readiness, and a successful application request measure different states.',
+    use: 'Distinguish scheduling, image, mount, and application failures.', lesson: 'pods',
+    docs: kube('Pod lifecycle and container states', 'concepts/workloads/pods/pod-lifecycle/'),
+  },
+  ready: {
+    title: 'Readiness', label: 'Qualify for traffic', icon: 'check',
+    handoff: 'Running process → endpoint eligible for Service traffic',
+    explanation: 'A readiness probe asks whether this Pod can serve now. A startup probe can gate other probes while the app initializes. Repeated liveness failures ask the kubelet to restart the container.',
+    example: 'Checkout v2 is Running and healthy enough to stay alive. The readiness endpoint returns 503 because its inventory client cannot resolve a dependency.',
+    inspect: 'kubectl -n storefront describe pod CHECKOUT_POD\nkubectl -n storefront get endpointslice -l kubernetes.io/service-name=checkout-canary -o yaml',
+    output: 'Readiness probe failed: HTTP probe returned 503\nEndpoint conditions: ready=false',
+    failure: 'Keep readiness meaningful. Making it pass regardless of the request path can send customers to an unusable Pod.',
+    deeper: 'Evaluate which dependencies should be in readiness. During termination, EndpointSlice can expose terminating and serving conditions alongside ready. Graceful drain needs both correct routing behavior and app shutdown behavior.',
+    use: 'Keep failing revisions out of rotation and drain work gracefully.', lesson: 'reliability',
+    docs: kube('Kubernetes probes', 'concepts/workloads/pods/probes/'),
+  },
+  storage: {
+    title: 'State & storage', label: 'Attach durable data', icon: 'database',
+    handoff: 'PVC and storage topology ↔ scheduler and volume driver',
+    explanation: 'Stateful workloads ask for storage with a PVC. A StorageClass may provision it dynamically. A StatefulSet can keep a stable claim for each replica.',
+    example: 'The inventory cache has a zonal volume. Replacing cache-2 requires a worker in the zone compatible with its bound PV.',
+    inspect: 'kubectl -n data get pvc\nkubectl -n data describe pod cache-2',
+    output: 'data-cache-2   Bound\nWarning FailedScheduling: node(s) had volume node affinity conflict',
+    failure: 'Identify the PV and its topology before moving a stateful Pod. Check backups, access mode, and application membership before changing storage or placement.',
+    deeper: 'WaitForFirstConsumer can help place new claims. An existing bound volume retains its constraints. Reclaim policy governs what happens after a claim is deleted. A snapshot is only useful when its restore and application consistency have been tested.',
+    use: 'Plan upgrades and zone placement for workloads with data.', lesson: 'storage',
+    docs: kube('StorageClass binding modes', 'concepts/storage/storage-classes/#volume-binding-mode'),
+  },
+  edge: {
+    title: 'DNS, LB & TLS', label: 'Reach the cluster edge', icon: 'gateway',
+    handoff: 'Customer hostname → reachable listener',
+    explanation: 'A customer resolves the site’s hostname and reaches the entry point, often through an external load balancer. The configured edge checks the certificate and accepts the client connection.',
+    example: 'checkout.example.test resolves. TLS verifies the expected hostname. A request for /checkout still receives HTTP 503, so inspect the next hop.',
+    inspect: 'dig +short checkout.example.test\ncurl -v https://checkout.example.test/checkout',
+    output: '203.0.113.14\nTLS certificate verification: OK\n< HTTP/2 503',
+    failure: 'Compare DNS, connection, TLS, and HTTP separately. If the request never reaches your listener, inspect the load balancer, certificate chain, firewall, or CDN in use.',
+    deeper: 'Ingress or Gateway can be managed by a controller. TLS can terminate outside the cluster, at the Gateway, or pass through, depending on architecture. Pair the customer-path test with the entry controller’s actual status.',
+    use: 'Triage hostname, certificate, and internet-facing route incidents.', lesson: 'gateway',
+    docs: kube('Kubernetes Gateway API', 'concepts/services-networking/gateway/'),
+  },
+  route: {
+    title: 'Gateway & route', label: 'Match and split traffic', icon: 'network',
+    handoff: 'Host and path match → backend Service selection',
+    explanation: 'The gateway chooses a route from the host and path. An HTTPRoute can send a small share of traffic to a canary Service before promotion.',
+    example: 'The checkout rule weights stable at 95 and canary at 5. Both are Service backends. If canary errors rise, a stable-only split can protect users while keeping v2 available for diagnosis.',
+    inspect: 'kubectl -n storefront describe httproute checkout',
+    output: 'Parent: edge/public\nAccepted: True · ResolvedRefs: True\nBackend weights: stable=95 · canary=5',
+    failure: 'Accepted and ResolvedRefs are separate. A resolved backend reference can still have no ready endpoints. Check the relevant parent and latest generation.',
+    deeper: 'A listener’s allowedRoutes governs cross-namespace attachment. A ReferenceGrant in the target namespace grants supported cross-namespace backend access. Weights are relative within a rule. Verify real distribution with sufficient traffic.',
+    use: 'Pilot a canary, isolate a revision, and debug route attachment.', lesson: 'gateway',
+    docs: { title: 'Gateway API traffic splitting', url: 'https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/' },
+  },
+  service: {
+    title: 'Service & endpoints', label: 'Find a ready replica', icon: 'layers',
+    handoff: 'Service reference → eligible Pod address and port',
+    explanation: 'A Service gives changing Pods a stable identity. EndpointSlices describe actual backends and their readiness and ports.',
+    example: 'checkout-canary exposes port 80 with targetPort web. The EndpointSlice resolves web to 8080, but the only v2 endpoint shows ready=false.',
+    inspect: 'kubectl -n storefront get svc checkout-canary -o yaml\nkubectl -n storefront get endpointslice -l kubernetes.io/service-name=checkout-canary -o yaml',
+    output: 'Service selector: app=checkout, track=canary\nService port: 80 → endpoint port: 8080\nEndpoint conditions: ready=false',
+    failure: 'Compare selectors, Pod labels, EndpointSlice conditions, port mappings, and the application listener. An empty or unready backend often explains gateway errors.',
+    deeper: 'Internal Service traffic may use kube-proxy or an equivalent implementation. An external Gateway controller may program Pod endpoints directly. The logical Service reference does not guarantee packets traverse the ClusterIP.',
+    use: 'Trace empty backends, named port mismatches, and churn during rollouts.', lesson: 'networking',
+    docs: kube('Services and EndpointSlices', 'concepts/services-networking/service/'),
+  },
+  dependency: {
+    title: 'App dependencies', label: 'Call inventory and data', icon: 'cube',
+    handoff: 'Checkout Pod → inventory Service, data, or external API',
+    explanation: 'The request now depends on application code, internal DNS, network policy, deadlines, connection pools, and downstream systems.',
+    example: 'Checkout v2 passes process startup. Its inventory lookup times out because the new Pods are subject to egress isolation and the DNS path is missing.',
+    inspect: 'kubectl -n storefront logs CHECKOUT_POD -c web --tail=25\nkubectl -n storefront get networkpolicy',
+    output: 'trace=8c347a inventory lookup timed out\ncheckout-canary-egress selects track=canary',
+    failure: 'Test from the affected workload’s network context. Check DNS and destination connectivity separately, then verify the intended path after a scoped policy change.',
+    deeper: 'NetworkPolicy enforcement needs a compatible network plugin. Where source egress and destination ingress are both isolated, both must permit the connection. Node-local and CoreDNS paths vary by cluster. Correlate dependency spans and app logs before changing timeouts.',
+    use: 'Trace latency, scoped connectivity, and version-specific dependency errors.', lesson: 'security',
+    docs: kube('NetworkPolicy semantics', 'concepts/services-networking/network-policies/'),
+  },
+  observe: {
+    title: 'Telemetry & SLOs', label: 'Measure the user impact', icon: 'target',
+    handoff: 'Request outcomes → alert, evidence, and fleet health',
+    explanation: 'Measure whether real requests are successful and fast. Use metrics to locate a cohort, then logs and traces to investigate representative requests.',
+    example: 'The checkout edge groups HTTP errors by revision. Stable stays at 0.1%. Canary has a much higher error rate despite a healthy-looking overall average.',
+    inspect: '# Filter edge metrics by checkout path, status, and backend\n# Correlate a failing sample with a trace or request ID',
+    output: 'Matched window\nstable: 2 / 1,900 errors\ncanary: 22 / 100 errors',
+    failure: 'Ready Pods and kubectl top describe cluster state and resource usage. Confirm user impact at the request boundary and verify recovery over a fresh window.',
+    deeper: 'Define what counts as an eligible request and a good result. Error-budget burn compares measured bad fraction with the allowance. Use bounded labels such as route and revision; find individual requests in traces or logs.',
+    use: 'Gate canaries, triage alert scope, and verify mitigation.', lesson: 'observability',
+    docs: kube('Kubernetes observability', 'concepts/cluster-administration/observability/'),
+  },
+  scale: {
+    title: 'Scale & capacity', label: 'Add serving headroom', icon: 'bolt',
+    handoff: 'Metrics → replica demand → scheduled and Ready Pods',
+    explanation: 'Horizontal Pod Autoscaling can request more replicas. The scheduler and eligible node capacity determine whether those replicas can start and serve.',
+    example: 'Checkout needs eight replicas during a promotion. HPA requests eight, yet only six are Ready. Check placement and readiness before raising the maximum.',
+    inspect: 'kubectl -n storefront describe hpa checkout\nkubectl -n storefront get pods -l app=checkout -o wide',
+    output: 'HPA current/desired replicas: 6/8\nTwo replacement Pods: Pending',
+    failure: 'Read the HPA conditions and scheduling Events together. Missing CPU requests, stale metrics, quota, or unavailable node pools can limit recovery.',
+    deeper: 'CPU utilization is measured against resource requests. HPA behavior can use stabilization and scaling policies. For maintenance, confirm who owns replicas and whether the extra replicas are healthy and schedulable elsewhere.',
+    use: 'Protect headroom for promotions, surges, and worker maintenance.', lesson: 'reliability',
+    docs: kube('Horizontal Pod Autoscaling', 'tasks/run-application/horizontal-pod-autoscale/'),
+  },
+  maintain: {
+    title: 'Maintenance', label: 'Evict within budget', icon: 'calendar',
+    handoff: 'Cordoned worker → allowed evictions → verified replacement',
+    explanation: 'Cordon marks a node unschedulable. Drain also attempts eligible evictions. A PodDisruptionBudget can keep those voluntary evictions from taking too many healthy Pods out at once.',
+    example: 'Checkout has six healthy replicas and a PDB requiring six. worker-a’s checkout Pod cannot be evicted until there is disruption headroom.',
+    inspect: 'kubectl -n storefront get pdb checkout-stable\nkubectl -n storefront get pods -l app=checkout -o wide',
+    output: 'NAME              MIN AVAILABLE   ALLOWED DISRUPTIONS\ncheckout-stable   6               0',
+    failure: 'Defer maintenance or add healthy capacity through the owning system. Verify the new Pod is on eligible capacity and the PDB permits an eviction before proceeding.',
+    deeper: 'PDBs govern eligible voluntary evictions via the Eviction API. Involuntary disruptions and rollout settings need their own plan. Check provider or kubeadm upgrade instructions, version skew, and real workload health between batches.',
+    use: 'Plan node work, rolling upgrades, and maintenance windows.', lesson: 'maintenance',
+    docs: kube('Pod disruptions and PDBs', 'concepts/workloads/pods/disruptions/'),
+  },
+  recover: {
+    title: 'Recover & learn', label: 'Verify and close the loop', icon: 'refresh',
+    handoff: 'Mitigation → healthy requests → durable change in source',
+    explanation: 'Choose the smallest change that protects users, verify the result, and record how the team can prevent or recover from the same failure next time.',
+    example: 'Route checkout back to stable, confirm fresh customer traffic, keep the canary evidence, and file the policy fix in the owning source.',
+    inspect: 'kubectl -n storefront describe httproute checkout\n# Compare fresh checkout metrics and record the rollback commit',
+    output: 'Applied stable/canary weights: 100/0\nFresh edge samples: 0.1% errors\nNext: fix DNS policy and retest the protected path',
+    failure: 'A merged rollback is only the first signal. Check whether the controller converged and real requests recovered. For state loss, verify your restored application and data.',
+    deeper: 'For control-plane loss, follow the platform’s recovery plan and test it in isolation. etcd snapshots contain cluster API state, while volumes and external systems need their own recovery. Measure the actual data loss and time to restore.',
+    use: 'Run an incident, rehearse disaster recovery, and improve release gates.', lesson: 'incident',
+    docs: kube('Operating etcd clusters for Kubernetes', 'tasks/administer-cluster/configure-upgrade-etcd/'),
+  },
+} satisfies Record<string, Stop>
+
+export type StopId = keyof typeof stops
+
+export const districts: readonly { title: string; tone: 'violet' | 'mint' | 'blue' | 'peach'; ids: readonly StopId[] }[] = [
+  { title: 'Change path', tone: 'violet', ids: ['source', 'delivery', 'api', 'controllers'] },
+  { title: 'Workload lifecycle', tone: 'mint', ids: ['schedule', 'storage', 'start', 'ready'] },
+  { title: 'Request path', tone: 'blue', ids: ['edge', 'route', 'service', 'dependency'] },
+  { title: 'Operations loop', tone: 'peach', ids: ['observe', 'scale', 'maintain', 'recover'] },
+]

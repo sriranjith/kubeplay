@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../Icon'
 import { LessonOpening } from '../lessons/LessonReading'
-import { isLocalSite, onCallPath, sitePath, usesLivePractice } from '../sitePath'
+import { isLocalSite, onCallPath, productionMapPath, sitePath, usesLivePractice } from '../sitePath'
 import { formatCommand, practiceSequence, practiceStages } from './workflow'
 import { LocalCommandLog, LocalSetup } from './LocalSetup'
 import { ManifestPreview } from './ManifestPreview'
@@ -118,6 +118,7 @@ export function Practice({ stageId, mode, lessonGroups }: { stageId: string | nu
         <div className="hero-actions">
           <a className="continue-link" href={useLive && !ready ? '#local-setup' : '#workbench'}>{useLive && !ready ? 'Set up local Kubernetes' : 'Start practice'} <Icon name="arrow" size={16} /></a>
           <a className="continue-link" href={onCallPath()}>Try the on-call shift <Icon name="bolt" size={16} /></a>
+          <a className="continue-link" href={productionMapPath()}>Explore the production map <Icon name="network" size={16} /></a>
           {isLoopback && <a className="continue-link" href={useLive ? simulationHref : localHref}>{useLive ? 'Switch to browser simulation' : 'Run on this computer'} <Icon name="terminal" size={16} /></a>}
         </div>
       </div>

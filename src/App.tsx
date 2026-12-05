@@ -30,10 +30,11 @@ import { operators } from './lessons/production/operators'
 import { incident } from './lessons/production/incident'
 import type { LessonContent, LessonIcon } from './lessons/types'
 import { practiceStages } from './practice/workflow'
-import { onCallPath, sitePath, usesLivePractice } from './sitePath'
+import { onCallPath, productionMapPath, sitePath, usesLivePractice } from './sitePath'
 
 const Practice = lazy(() => import('./practice/Practice').then(({ Practice }) => ({ default: Practice })))
 const OnCall = lazy(() => import('./on-call/OnCall').then(({ OnCall }) => ({ default: OnCall })))
+const ProductionMap = lazy(() => import('./production-map/ProductionMap').then(({ ProductionMap }) => ({ default: ProductionMap })))
 
 type LessonPage = {
   title: string
@@ -110,6 +111,7 @@ const lessons = {
 } satisfies Record<string, LessonPage>
 
 type LessonId = keyof typeof lessons
+type Workspace = 'practice' | 'on-call' | 'production-map'
 const availableLessons = Object.keys(lessons) as LessonId[]
 const guidedLessons = availableLessons.filter((id) => practiceStages.some(({ lesson }) => lesson === id))
 const followOnLessons = availableLessons.filter((id) => hasChallenge(id) && !guidedLessons.includes(id))
@@ -165,11 +167,14 @@ function LessonGroups({ current, completed }: { current: LessonId | null; comple
   ))
 }
 
-function OnCallLink({ current = false }: { current?: boolean }) {
-  return <a className="lesson-link on-call-link" href={onCallPath()} aria-current={current ? 'page' : undefined}><Icon name="bolt" /><span>Kubeplay On Call</span></a>
+function WorkspaceLinks({ current }: { current?: Workspace }) {
+  return <>
+    <a className="lesson-link" href={productionMapPath()} aria-current={current === 'production-map' ? 'page' : undefined}><Icon name="network" /><span>Production map</span></a>
+    <a className="lesson-link on-call-link" href={onCallPath()} aria-current={current === 'on-call' ? 'page' : undefined}><Icon name="bolt" /><span>Kubeplay On Call</span></a>
+  </>
 }
 
-function Roadmap({ current, completed, onCall }: { current: LessonId | null; completed: LessonId[]; onCall: boolean }) {
+function Roadmap({ current, completed, workspace }: { current: LessonId | null; completed: LessonId[]; workspace?: Workspace }) {
   const navigation = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -178,14 +183,14 @@ function Roadmap({ current, completed, onCall }: { current: LessonId | null; com
     if (!nav || !active) return
     const bottom = active.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom
     if (bottom > 0) nav.scrollTop += bottom + 12
-  }, [current, onCall])
+  }, [current, workspace])
 
   return (
     <aside className="sidebar" aria-label="Learning path">
       <Brand />
       <nav ref={navigation} className="roadmap" aria-label="Lessons">
-        <a className="lesson-link practice-link" href={sitePath()} aria-current={current === null && !onCall ? 'page' : undefined}><Icon name="terminal" /><span>Guided practice</span></a>
-        <OnCallLink current={onCall} />
+        <a className="lesson-link practice-link" href={sitePath()} aria-current={workspace === 'practice' ? 'page' : undefined}><Icon name="terminal" /><span>Guided practice</span></a>
+        <WorkspaceLinks current={workspace} />
         <LessonGroups current={current} completed={completed} />
       </nav>
       <div className="sidebar-bottom">
@@ -200,9 +205,11 @@ function Roadmap({ current, completed, onCall }: { current: LessonId | null; com
 export function App() {
   const [completed, setCompleted] = useState(readCompletion)
   const params = new URLSearchParams(window.location.search)
+  const map = params.get('map') === 'production'
   const onCall = params.get('on-call') === 'checkout'
   const requested = params.get('lesson')
-  const selected = onCall ? undefined : availableLessons.find((id) => id === requested)
+  const selected = map || onCall ? undefined : availableLessons.find((id) => id === requested)
+  const workspace: Workspace | undefined = map ? 'production-map' : onCall ? 'on-call' : selected ? undefined : 'practice'
   const current = selected ?? 'architecture'
   const lesson: LessonPage = lessons[current]
   const reading = lessonReading[current]
@@ -211,7 +218,7 @@ export function App() {
   const nextLesson = nextId ? lessons[nextId] : undefined
   const complete = completed.includes(current)
   const { Activity, curriculum } = lesson
-  const pageTitle = onCall ? 'On Call' : selected ? lesson.title : 'Guided practice'
+  const pageTitle = map ? 'Production map' : onCall ? 'On Call' : selected ? lesson.title : 'Guided practice'
   const linkedPractice = practiceStages.find(({ lesson: id }) => id === selected)
 
   useEffect(() => {
@@ -226,17 +233,18 @@ export function App() {
   return (
     <div className="app" id="top">
       <a className="skip-link" href="#main">Skip to content</a>
-      <Roadmap current={selected ?? null} completed={completed} onCall={onCall} />
+      <Roadmap current={selected ?? null} completed={completed} workspace={workspace} />
       <div className="page">
         <header className="topbar">
           <Brand mobile />
           <div className="breadcrumb"><span>Learn</span><Icon name="chevron" size={13} /><strong>{pageTitle}</strong></div>
           {selected ? <a className="top-quiz" href="#knowledge-check"><Icon name="target" size={17} /> Quick check</a>
-            : !onCall && usesLivePractice(params.get('mode')) && <a className="top-quiz" href="#local-setup"><Icon name="terminal" size={17} /> Local setup</a>}
+            : workspace === 'practice' && usesLivePractice(params.get('mode')) && <a className="top-quiz" href="#local-setup"><Icon name="terminal" size={17} /> Local setup</a>}
         </header>
-        <details className="practice-mobile-lessons"><summary>Browse lessons</summary><nav className="mobile-lessons" aria-label="Lessons"><OnCallLink current={onCall} /><LessonGroups current={selected ?? null} completed={completed} /></nav></details>
+        <details className="practice-mobile-lessons"><summary>Browse lessons</summary><nav className="mobile-lessons" aria-label="Lessons"><WorkspaceLinks current={workspace} /><LessonGroups current={selected ?? null} completed={completed} /></nav></details>
         <main id="main" className="content">
-          {onCall ? <Suspense fallback={<p role="status">Loading the on-call shift…</p>}><OnCall shared={params.get('replay') === '1'} /></Suspense> : selected ? <>
+          {map ? <Suspense fallback={<p role="status">Loading the production map…</p>}><ProductionMap /></Suspense>
+            : onCall ? <Suspense fallback={<p role="status">Loading the on-call shift…</p>}><OnCall shared={params.get('replay') === '1'} /></Suspense> : selected ? <>
           <div className="hero">
             <p className="eyebrow hero-kicker"><span /> Lesson {lesson.number}</p>
             <h1>{lesson.heading} <em>{lesson.emphasis}</em></h1>
@@ -247,6 +255,7 @@ export function App() {
               <a className="continue-link" href="#lab">Jump to the lab<Icon name="arrow" size={16} /></a>
               {challenge && <a className="continue-link" href="#production-challenge">Try the production challenge<Icon name="bolt" size={16} /></a>}
               {selected === 'incident' && <a className="continue-link" href={onCallPath()}>Start the on-call shift<Icon name="bolt" size={16} /></a>}
+              {selected === 'architecture' && <a className="continue-link" href={productionMapPath()}>Explore the production map<Icon name="network" size={16} /></a>}
               {complete && nextLesson && <a className="continue-link" href={nextLesson.href}>Continue to {nextLesson.title}<Icon name="arrow" size={16} /></a>}
             </div>
           </div>
